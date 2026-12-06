@@ -2,7 +2,9 @@ package cl.induztek.autenticacion.config;
 
 import cl.induztek.autenticacion.exception.AccesoDenegadoException;
 import cl.induztek.autenticacion.exception.ConflictoException;
+import cl.induztek.autenticacion.exception.CorreoNoEnviadoException;
 import cl.induztek.autenticacion.exception.CredencialesInvalidasException;
+import cl.induztek.autenticacion.exception.DemasiadasSolicitudesException;
 import cl.induztek.autenticacion.exception.RecursoNoEncontradoException;
 import cl.induztek.autenticacion.exception.SolicitudInvalidaException;
 import org.springframework.http.HttpStatus;
@@ -44,6 +46,11 @@ public class ManejadorExcepciones {
         return construirRespuesta(HttpStatus.CONFLICT, ex.getMessage(), null);
     }
 
+    @ExceptionHandler(DemasiadasSolicitudesException.class)
+    public ResponseEntity<Map<String, Object>> manejarDemasiadasSolicitudes(DemasiadasSolicitudesException ex) {
+        return construirRespuesta(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage(), null);
+    }
+
     @ExceptionHandler(CredencialesInvalidasException.class)
     public ResponseEntity<Map<String, Object>> manejarCredencialesInvalidas(CredencialesInvalidasException ex) {
         return construirRespuesta(HttpStatus.UNAUTHORIZED, ex.getMessage(), null);
@@ -71,6 +78,11 @@ public class ManejadorExcepciones {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> manejarCuerpoIlegible(HttpMessageNotReadableException ex) {
         return construirRespuesta(HttpStatus.BAD_REQUEST, "El cuerpo de la solicitud no es válido", null);
+    }
+
+    @ExceptionHandler(CorreoNoEnviadoException.class)
+    public ResponseEntity<Map<String, Object>> manejarCorreoNoEnviado(CorreoNoEnviadoException ex) {
+        return construirRespuesta(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), null);
     }
 
     @ExceptionHandler(MailException.class)
