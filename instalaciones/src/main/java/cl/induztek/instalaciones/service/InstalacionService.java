@@ -1,5 +1,6 @@
 package cl.induztek.instalaciones.service;
 
+import cl.induztek.instalaciones.model.TipoEquipoCrearDTO;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -40,6 +41,7 @@ public class InstalacionService {
     private static final String ROL_TECNICO = "TECNICO";
     private static final String ROL_CLIENTE = "CLIENTE";
     private static final Pattern PATRON_CODIGO = Pattern.compile("^[A-Z0-9][A-Z0-9-]{1,29}$");
+    private static final Pattern PATRON_TIPO = Pattern.compile("^[\\p{L}0-9][\\p{L}0-9 -]{1,49}$");
     private static final Pattern PATRON_TAG = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9 -]{1,99}$");
 
     private final InstalacionRepository instalacionRepository;
@@ -204,6 +206,23 @@ public class InstalacionService {
 
     public List<TipoEquipo> tiposEquipo() {
         return tipoEquipoRepository.findAllByOrderByNombreAsc();
+    }
+
+    @Transactional
+    public TipoEquipo crearTipoEquipo(TipoEquipoCrearDTO dto, UsuarioToken usuario) {
+        if (!ROL_SUPERVISOR.equals(usuario.rol()) && !ROL_TECNICO.equals(usuario.rol())) {
+            throw new AccesoDenegadoException("Solo el supervisor o el técnico pueden crear tipos de equipo");
+        }
+        String nombre = dto.getNombre() == null ? "" : dto.getNombre().trim().replaceAll("\\s+", " ");
+        if (!PATRON_TIPO.matcher(nombre).matches()) {
+            throw new SolicitudInvalidaException("El tipo solo admite letras, números, espacios y guiones (2 a 50)");
+        }
+        return tipoEquipoRepository.findFirstByNombreIgnoreCase(nombre).orElseGet(() -> {
+            TipoEquipo tipo = new TipoEquipo();
+            tipo.setNombre(nombre);
+            tipo.setClasificacion("OTRO");
+            return tipoEquipoRepository.save(tipo);
+        });
     }
 
     private void exigirMismoUsuario(Long id, String rol, UsuarioToken usuario) {

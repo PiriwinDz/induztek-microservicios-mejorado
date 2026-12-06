@@ -1,5 +1,6 @@
 package cl.induztek.instalaciones.service;
 
+import cl.induztek.instalaciones.model.TipoEquipoCrearDTO;
 import cl.induztek.instalaciones.exception.AccesoDenegadoException;
 import cl.induztek.instalaciones.exception.ConflictoException;
 import cl.induztek.instalaciones.exception.RecursoNoEncontradoException;
@@ -680,6 +681,53 @@ class InstalacionServiceTest {
     void equiposDeOtroTecnico() {
         UsuarioToken otro = new UsuarioToken(77L, "TECNICO");
         assertThatThrownBy(() -> service.equiposDeTecnico(2L, otro))
+                .isInstanceOf(AccesoDenegadoException.class);
+    }
+
+    private TipoEquipoCrearDTO tipoNuevo(String nombre) {
+        TipoEquipoCrearDTO dto = new TipoEquipoCrearDTO();
+        dto.setNombre(nombre);
+        return dto;
+    }
+
+    @Test
+    @DisplayName("El técnico crea un tipo de equipo nuevo con clasificación OTRO y espacios normalizados")
+    void crearTipoEquipoNuevo() {
+        when(tipoEquipoRepository.findFirstByNombreIgnoreCase("Reconectador trifásico")).thenReturn(Optional.empty());
+        when(tipoEquipoRepository.save(any(TipoEquipo.class))).thenAnswer(inv -> {
+            TipoEquipo t = inv.getArgument(0);
+            t.setId(9L);
+            return t;
+        });
+        TipoEquipo resultado = service.crearTipoEquipo(tipoNuevo("  Reconectador   trifásico "), tecnico);
+        assertThat(resultado.getId()).isEqualTo(9L);
+        assertThat(resultado.getNombre()).isEqualTo("Reconectador trifásico");
+        assertThat(resultado.getClasificacion()).isEqualTo("OTRO");
+    }
+
+    @Test
+    @DisplayName("Si el tipo ya existe con otro uso de mayúsculas se devuelve el mismo sin crear otro")
+    void crearTipoEquipoExistenteDevuelveElMismo() {
+        when(tipoEquipoRepository.findFirstByNombreIgnoreCase("transformador")).thenReturn(Optional.of(tipoEquipo()));
+        TipoEquipo resultado = service.crearTipoEquipo(tipoNuevo("transformador"), supervisor);
+        assertThat(resultado.getNombre()).isEqualTo("Transformador");
+        verify(tipoEquipoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Un nombre de tipo inválido responde solicitud inválida")
+    void crearTipoEquipoNombreInvalido() {
+        assertThatThrownBy(() -> service.crearTipoEquipo(tipoNuevo("x"), tecnico))
+                .isInstanceOf(SolicitudInvalidaException.class);
+        assertThatThrownBy(() -> service.crearTipoEquipo(tipoNuevo(null), tecnico))
+                .isInstanceOf(SolicitudInvalidaException.class);
+        verify(tipoEquipoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("El cliente no puede crear tipos de equipo")
+    void crearTipoEquipoClienteNoPuede() {
+        assertThatThrownBy(() -> service.crearTipoEquipo(tipoNuevo("Reconectador"), cliente))
                 .isInstanceOf(AccesoDenegadoException.class);
     }
 }

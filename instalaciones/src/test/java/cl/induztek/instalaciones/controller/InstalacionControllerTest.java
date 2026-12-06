@@ -358,4 +358,21 @@ class InstalacionControllerTest {
                 .andExpect(jsonPath("$[0].nombre").value("Transformador"));
         verify(service).tiposEquipo();
     }
+
+    @Test
+    @DisplayName("Crear tipo de equipo responde 200 con el tipo")
+    void crearTipoEquipo() throws Exception {
+        TipoEquipo tipo = new TipoEquipo();
+        tipo.setId(9L);
+        tipo.setNombre("Reconectador");
+        tipo.setClasificacion("OTRO");
+        when(service.crearTipoEquipo(any(), eq(tecnico))).thenReturn(tipo);
+        mockMvc.perform(post("/tipos-equipo")
+                        .requestAttr(JwtFiltro.ATRIBUTO_USUARIO, tecnico)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Reconectador\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(9))
+                .andExpect(jsonPath("$.nombre").value("Reconectador"));
+    }
 }

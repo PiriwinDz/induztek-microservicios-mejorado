@@ -1,5 +1,6 @@
 package cl.induztek.instalaciones.controller;
 
+import cl.induztek.instalaciones.model.TipoEquipoCrearDTO;
 import cl.induztek.instalaciones.model.EquipoDTO;
 import cl.induztek.instalaciones.model.InstalacionDTO;
 import cl.induztek.instalaciones.model.TipoEquipo;
@@ -196,5 +197,19 @@ public class InstalacionController {
     @GetMapping("/tipos-equipo")
     public ResponseEntity<List<TipoEquipo>> tiposEquipo() {
         return ResponseEntity.ok(service.tiposEquipo());
+    }
+
+    @Operation(summary = "Crear tipo de equipo", description = "Crea un tipo de equipo por nombre o devuelve el existente si ya hay uno con ese nombre.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Tipo creado o existente"),
+            @ApiResponse(responseCode = "400", description = "Nombre inválido"),
+            @ApiResponse(responseCode = "401", description = "No autenticado"),
+            @ApiResponse(responseCode = "403", description = "Sin permisos")
+    })
+    @PostMapping("/tipos-equipo")
+    public ResponseEntity<TipoEquipo> crearTipoEquipo(
+            @RequestBody TipoEquipoCrearDTO dto,
+            @Parameter(hidden = true) @RequestAttribute(JwtFiltro.ATRIBUTO_USUARIO) UsuarioToken usuario) {
+        return ResponseEntity.ok(service.crearTipoEquipo(dto, usuario));
     }
 }
